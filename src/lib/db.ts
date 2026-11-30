@@ -1,10 +1,12 @@
 import {
+  createDefaultGoogleFlowAccounts,
   createDefaultProviders,
   DEFAULT_LOCAL_CREDENTIALS,
   todayIsoDate,
 } from "@/lib/constants";
 import { createDemoSeries } from "@/lib/demo-data";
 import type {
+  GoogleFlowAccount,
   LocalCredentials,
   PixelArchiveV1,
   PublishQueueItem,
@@ -21,6 +23,7 @@ const STORE_QUEUE = "publishQueue";
 const STORE_KV = "kv";
 
 const CREDENTIALS_LS_KEY = "pdm_local_credentials_v1";
+const GOOGLE_ACCOUNTS_LS_KEY = "pdm_google_flow_accounts_v1";
 
 function openStudioDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -174,6 +177,35 @@ export function saveLocalCredentials(creds: LocalCredentials): void {
     window.localStorage.setItem(CREDENTIALS_LS_KEY, JSON.stringify(creds));
   } catch {
     // ignore quota issues
+  }
+}
+
+export function loadGoogleFlowAccounts(): GoogleFlowAccount[] {
+  if (typeof window === "undefined") return createDefaultGoogleFlowAccounts();
+  try {
+    const raw = window.localStorage.getItem(GOOGLE_ACCOUNTS_LS_KEY);
+    if (!raw) return createDefaultGoogleFlowAccounts();
+    const parsed = JSON.parse(raw) as GoogleFlowAccount[];
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return createDefaultGoogleFlowAccounts();
+    }
+    const today = todayIsoDate();
+    return parsed.map((acc) =>
+      acc.lastResetDate !== today
+        ? { ...acc, usedToday: 0, exhaustedToday: false, lastResetDate: today }
+        : acc
+    );
+  } catch {
+    return createDefaultGoogleFlowAccounts();
+  }
+}
+
+export function saveGoogleFlowAccounts(accounts: GoogleFlowAccount[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(GOOGLE_ACCOUNTS_LS_KEY, JSON.stringify(accounts));
+  } catch {
+    // ignore
   }
 }
 

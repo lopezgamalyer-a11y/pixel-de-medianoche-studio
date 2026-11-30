@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clapperboard,
   Copy,
   Download,
@@ -45,6 +47,7 @@ interface EditorPublishTabProps {
   credentials: LocalCredentials;
   backendOnline: boolean;
   ffmpegAvailable: boolean;
+  proMode: boolean;
   onUpdateChapter: (updated: Chapter) => void;
   onSaveQueueItem: (item: PublishQueueItem) => void;
   onDeleteQueueItem: (id: string) => void;
@@ -81,6 +84,7 @@ export function EditorPublishTab({
   credentials,
   backendOnline,
   ffmpegAvailable,
+  proMode,
   onUpdateChapter,
   onSaveQueueItem,
   onDeleteQueueItem,
@@ -92,7 +96,9 @@ export function EditorPublishTab({
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [playheadSec, setPlayheadSec] = useState(0);
-  const [safeZone, setSafeZone] = useState<SafeZonePreset>("universal");
+  const [safeZone, setSafeZone] = useState<SafeZonePreset>("none");
+  const [showProFx, setShowProFx] = useState(false);
+  const fxOpen = proMode || showProFx;
   const [exportingMode, setExportingMode] = useState<"pc" | "mobile" | null>(null);
   const [exportProgress, setExportProgress] = useState(0);
 
@@ -399,65 +405,67 @@ export function EditorPublishTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       {chapter.audio.processedDataUrl && (
         <audio ref={audioElRef} src={chapter.audio.processedDataUrl} className="hidden" />
       )}
 
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#FFD400]">
-            Sala de Montaje 1080×1920 · 6 Cámaras 35mm · 7 VFX · Cola Multiplataforma
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#FFD400]">
+            {proMode ? "Sala 1080×1920 · 6 Cámaras 35mm · 7 VFX · Safe Zones" : "Paso 3 · Vista Previa y Descarga 9:16"}
           </p>
-          <h1 className="font-display text-3xl font-bold uppercase tracking-wide sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold uppercase tracking-wide sm:text-4xl">
             Editor 9:16 y Publicación
           </h1>
         </div>
         <span className="font-mono text-xs text-[#98A0B0]">
-          {chapter.title} · <span className="text-[#FFD400]">{totalDurationSec}s total</span>
+          {chapter.title} · <span className="text-[#FFD400]">{totalDurationSec}s</span>
         </span>
       </div>
 
       {/* Main Cutting Room Grid */}
-      <div className="grid gap-6 xl:grid-cols-12">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-12">
         {/* LEFT: 9:16 Stage + Scrubber + Export */}
-        <div className="space-y-4 xl:col-span-5">
-          <div className="noir-surface flex flex-col items-center rounded-xl p-4">
-            {/* Safe Zone Switcher */}
-            <div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#98A0B0]">
-                <Shield className="h-3.5 w-3.5 text-[#FFD400]" />
-                Safe Zones
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {(
-                  [
-                    { id: "none", label: "Off" },
-                    { id: "tiktok", label: "TikTok" },
-                    { id: "shorts", label: "Shorts" },
-                    { id: "reels", label: "Reels" },
-                    { id: "universal", label: "Todas" },
-                  ] as { id: SafeZonePreset; label: string }[]
-                ).map((z) => (
-                  <button
-                    key={z.id}
-                    type="button"
-                    onClick={() => setSafeZone(z.id)}
-                    className={`rounded px-2 py-1 font-mono text-[10px] font-semibold transition ${
-                      safeZone === z.id
-                        ? "bg-[#FFD400] text-[#08090C]"
-                        : "bg-[#08090C] text-[#98A0B0] hover:text-[#F2EFE9]"
-                    }`}
-                  >
-                    {z.label}
-                  </button>
-                ))}
+        <div className="min-w-0 space-y-4 xl:col-span-5">
+          <div className="noir-surface flex w-full min-w-0 flex-col items-center rounded-xl p-3.5 sm:p-4">
+            {/* Safe Zone Switcher (only shown when Pro or FX open) */}
+            {fxOpen && (
+              <div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#98A0B0]">
+                  <Shield className="h-3.5 w-3.5 text-[#FFD400]" />
+                  Safe Zones
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      { id: "none", label: "Off" },
+                      { id: "tiktok", label: "TikTok" },
+                      { id: "shorts", label: "Shorts" },
+                      { id: "reels", label: "Reels" },
+                      { id: "universal", label: "Todas" },
+                    ] as { id: SafeZonePreset; label: string }[]
+                  ).map((z) => (
+                    <button
+                      key={z.id}
+                      type="button"
+                      onClick={() => setSafeZone(z.id)}
+                      className={`rounded px-2 py-1 font-mono text-[10px] font-semibold transition ${
+                        safeZone === z.id
+                          ? "bg-[#FFD400] text-[#08090C]"
+                          : "bg-[#08090C] text-[#98A0B0] hover:text-[#F2EFE9]"
+                      }`}
+                    >
+                      {z.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* 9:16 Preview Canvas */}
-            <div className="relative aspect-[9/16] w-full max-w-[300px] overflow-hidden rounded-xl border border-white/15 bg-[#08090C] shadow-2xl">
+            <div className="relative aspect-[9/16] w-full max-w-[240px] overflow-hidden rounded-xl border border-white/15 bg-[#08090C] shadow-2xl sm:max-w-[290px]">
               <canvas
                 ref={canvasRef}
                 width={540}
@@ -467,8 +475,8 @@ export function EditorPublishTab({
             </div>
 
             {/* Playback & Scrubber */}
-            <div className="mt-4 w-full space-y-2.5">
-              <div className="flex items-center gap-3">
+            <div className="mt-3.5 w-full min-w-0 space-y-2.5">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={togglePlay}
@@ -488,16 +496,16 @@ export function EditorPublishTab({
                     setPlayheadSec(t);
                     if (audioElRef.current) audioElRef.current.currentTime = t;
                   }}
-                  className="noir-range flex-1"
+                  className="noir-range min-w-0 flex-1"
                 />
 
-                <span className="font-mono text-xs text-[#FFD400]">
-                  {playheadSec.toFixed(1)}s / {totalDurationSec}s
+                <span className="shrink-0 font-mono text-[11px] text-[#FFD400]">
+                  {playheadSec.toFixed(1)}s
                 </span>
               </div>
 
               {/* Scene Timeline Strip */}
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <div className="flex w-full gap-1.5 overflow-x-auto pb-1">
                 {chapter.scenes.map((sc, idx) => {
                   const isActive = activeScene?.id === sc.id;
                   return (
@@ -526,16 +534,16 @@ export function EditorPublishTab({
             </div>
           </div>
 
-          {/* Dual Export MP4 1080x1920 Box */}
-          <div className="noir-surface space-y-3 rounded-xl p-4">
+          {/* Dual Export MP4 1080x1920 Box (Mobile Offline First!) */}
+          <div className="noir-surface w-full min-w-0 space-y-3 rounded-xl p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Clapperboard className="h-4 w-4 text-[#FFD400]" />
                 <h2 className="font-display text-lg font-bold uppercase tracking-wide">
-                  Exportación MP4 1080×1920
+                  Descargar Video 9:16
                 </h2>
               </div>
-              <span className="font-mono text-[10px] text-[#98A0B0]">30fps · 9:16</span>
+              <span className="font-mono text-[10px] text-[#98A0B0]">1080×1920</span>
             </div>
 
             {exportingMode && (
@@ -544,7 +552,7 @@ export function EditorPublishTab({
                   <span>
                     {exportingMode === "pc"
                       ? "Renderizando FFmpeg 1080×1920 en PC…"
-                      : "Renderizando respaldo offline móvil…"}
+                      : "Creando video en tu celular…"}
                   </span>
                   <span>{exportProgress}%</span>
                 </div>
@@ -557,168 +565,54 @@ export function EditorPublishTab({
               </div>
             )}
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 disabled={Boolean(exportingMode)}
-                onClick={handleExportPcFfmpeg}
-                className="flex min-h-[52px] flex-col items-start justify-center rounded-xl bg-[#FFD400] px-3.5 py-2 text-left text-[#08090C] transition hover:brightness-110 disabled:opacity-50"
+                onClick={handleExportMobileOffline}
+                className="flex min-h-[52px] w-full flex-col items-start justify-center rounded-xl bg-[#FFD400] px-3.5 py-2 text-left text-[#08090C] transition hover:brightness-110 disabled:opacity-50"
               >
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase">
-                  <Download className="h-4 w-4" />
-                  MP4 PC (FFmpeg)
+                  <Smartphone className="h-4 w-4" />
+                  Descargar en Celular
                 </span>
                 <span className="font-mono text-[10px] opacity-80">
-                  {backendOnline && ffmpegAvailable
-                    ? "FFmpeg listo · H.264 + AAC"
-                    : "Requiere npm run backend"}
+                  100% offline sin PC
                 </span>
               </button>
 
               <button
                 type="button"
                 disabled={Boolean(exportingMode)}
-                onClick={handleExportMobileOffline}
-                className="flex min-h-[52px] flex-col items-start justify-center rounded-xl border border-[#2B4C7E] bg-[#2B4C7E]/30 px-3.5 py-2 text-left text-[#F2EFE9] transition hover:bg-[#2B4C7E]/50 disabled:opacity-50"
+                onClick={handleExportPcFfmpeg}
+                className="flex min-h-[52px] w-full flex-col items-start justify-center rounded-xl border border-[#2B4C7E] bg-[#2B4C7E]/30 px-3.5 py-2 text-left text-[#F2EFE9] transition hover:bg-[#2B4C7E]/50 disabled:opacity-50"
               >
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase">
-                  <Smartphone className="h-4 w-4 text-[#FFD400]" />
-                  Respaldo Offline Móvil
+                  <Download className="h-4 w-4 text-[#FFD400]" />
+                  MP4 PC (FFmpeg)
                 </span>
                 <span className="font-mono text-[10px] text-[#98A0B0]">
-                  100% navegador sin PC
+                  {backendOnline && ffmpegAvailable
+                    ? "FFmpeg listo · H.264"
+                    : "Requiere PC conectado"}
                 </span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* RIGHT: 6 Cameras 35mm + 7 VFX Layers + 3 Subtitles + Publish Panel */}
-        <div className="space-y-4 xl:col-span-7">
-          {/* 6 35mm Camera Movements */}
-          <section className="noir-surface rounded-xl p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Camera className="h-4 w-4 text-[#FFD400]" />
-                <h2 className="font-display text-lg font-bold uppercase tracking-wide">
-                  6 Movimientos de Cámara 35mm (Escena #{(activeScene?.order ?? 0) + 1})
-                </h2>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {CAMERA_MOVES.map((m) => {
-                const selected = activeScene?.cameraMove === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setSceneCamera(m.id)}
-                    className={`rounded-lg border p-2.5 text-left transition ${
-                      selected
-                        ? "border-[#FFD400] bg-[#FFD400]/12 text-[#FFD400]"
-                        : "border-white/8 bg-[#08090C] text-[#F2EFE9] hover:border-white/25"
-                    }`}
-                  >
-                    <div className="text-xs font-bold">{m.label}</div>
-                    <div className="mt-0.5 line-clamp-1 text-[10px] text-[#98A0B0]">
-                      {m.description}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* 7 VFX Layers */}
-          <section className="noir-surface rounded-xl p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#FFD400]" />
-                <h2 className="font-display text-lg font-bold uppercase tracking-wide">
-                  7 Capas VFX Noir
-                </h2>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-[10px] text-[#FFD400]">
-                  <input
-                    type="checkbox"
-                    checked={chapter.vfx.showHookStamp}
-                    onChange={(e) =>
-                      onUpdateChapter({
-                        ...chapter,
-                        vfx: { ...chapter.vfx, showHookStamp: e.target.checked },
-                      })
-                    }
-                    className="accent-[#FFD400]"
-                  />
-                  Sello 0-2s
-                </label>
-
-                <div className="flex items-center gap-2 font-mono text-[10px] text-[#98A0B0]">
-                  <span>Intensidad {Math.round(chapter.vfx.intensity * 100)}%</span>
-                  <input
-                    type="range"
-                    min={0.2}
-                    max={1}
-                    step={0.05}
-                    value={chapter.vfx.intensity}
-                    onChange={(e) =>
-                      onUpdateChapter({
-                        ...chapter,
-                        vfx: { ...chapter.vfx, intensity: Number(e.target.value) },
-                      })
-                    }
-                    className="noir-range w-20"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              {VFX_LAYERS.map((layer) => {
-                const enabled = chapter.vfx[layer.key];
-                return (
-                  <button
-                    key={layer.key}
-                    type="button"
-                    onClick={() =>
-                      onUpdateChapter({
-                        ...chapter,
-                        vfx: { ...chapter.vfx, [layer.key]: !enabled },
-                      })
-                    }
-                    className={`rounded-lg border p-2.5 text-left transition ${
-                      enabled
-                        ? "border-[#FFD400]/80 bg-[#FFD400]/10 text-[#F2EFE9]"
-                        : "border-white/8 bg-[#08090C] text-[#98A0B0] hover:border-white/20"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] font-bold">{layer.label}</span>
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          enabled ? "bg-[#FFD400]" : "bg-white/15"
-                        }`}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
+        {/* RIGHT: Subtitles (always visible) + Collapsible 6 Cameras 35mm & 7 VFX Layers */}
+        <div className="min-w-0 space-y-4 xl:col-span-7">
           {/* 3 Official Subtitle Styles */}
-          <section className="noir-surface rounded-xl p-4">
+          <section className="noir-surface w-full min-w-0 rounded-xl p-4">
             <div className="mb-3 flex items-center gap-2">
               <Type className="h-4 w-4 text-[#FFD400]" />
               <h2 className="font-display text-lg font-bold uppercase tracking-wide">
-                Estilos de Subtítulos
+                Estilo de Subtítulos
               </h2>
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2">
               {SUBTITLE_STYLES.map((st) => {
                 const selected = chapter.subtitleStyle === st.id;
                 return (
@@ -726,27 +620,160 @@ export function EditorPublishTab({
                     key={st.id}
                     type="button"
                     onClick={() => onUpdateChapter({ ...chapter, subtitleStyle: st.id })}
-                    className={`rounded-xl border p-3 text-left transition ${
+                    className={`min-w-0 rounded-xl border p-2.5 text-left transition sm:p-3 ${
                       selected
                         ? "border-[#FFD400] bg-[#191D29]"
                         : "border-white/8 bg-[#08090C] hover:border-white/20"
                     }`}
                   >
-                    <div className={`text-base font-bold ${st.previewClass}`}>{st.label}</div>
-                    <div className="mt-0.5 font-mono text-[10px] text-[#98A0B0]">{st.color}</div>
-                    <p className="mt-1 text-[11px] text-[#98A0B0]">{st.description}</p>
+                    <div className={`truncate text-xs font-bold sm:text-base ${st.previewClass}`}>
+                      {st.label}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[9px] text-[#98A0B0] sm:text-[10px]">
+                      {st.color}
+                    </div>
                   </button>
                 );
               })}
             </div>
           </section>
+
+          {/* Collapsible Pro FX: 6 Camera Moves + 7 VFX Layers */}
+          <div className="noir-surface w-full min-w-0 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setShowProFx((v) => !v)}
+              className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <Layers className="h-4 w-4 shrink-0 text-[#FFD400]" />
+                <span className="truncate font-display text-sm font-bold uppercase tracking-wider text-[#F2EFE9]">
+                  Efectos 35mm (6 Cámaras, 7 VFX y Safe Zones)
+                </span>
+              </div>
+              {fxOpen ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-[#98A0B0]" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-[#98A0B0]" />
+              )}
+            </button>
+
+            {fxOpen && (
+              <div className="space-y-4 border-t border-white/8 p-4">
+                {/* 6 35mm Camera Movements */}
+                <div>
+                  <div className="mb-2 flex items-center gap-2">
+                    <Camera className="h-4 w-4 text-[#FFD400]" />
+                    <h3 className="font-display text-base font-bold uppercase tracking-wide">
+                      Cámara 35mm (Escena #{(activeScene?.order ?? 0) + 1})
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {CAMERA_MOVES.map((m) => {
+                      const selected = activeScene?.cameraMove === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setSceneCamera(m.id)}
+                          className={`min-w-0 rounded-lg border p-2 text-left transition ${
+                            selected
+                              ? "border-[#FFD400] bg-[#FFD400]/12 text-[#FFD400]"
+                              : "border-white/8 bg-[#08090C] text-[#F2EFE9] hover:border-white/25"
+                          }`}
+                        >
+                          <div className="truncate text-xs font-bold">{m.label}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 7 VFX Layers */}
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-display text-base font-bold uppercase tracking-wide">
+                      7 Capas VFX Noir
+                    </h3>
+                    <div className="flex items-center gap-3">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-[10px] text-[#FFD400]">
+                        <input
+                          type="checkbox"
+                          checked={chapter.vfx.showHookStamp}
+                          onChange={(e) =>
+                            onUpdateChapter({
+                              ...chapter,
+                              vfx: { ...chapter.vfx, showHookStamp: e.target.checked },
+                            })
+                          }
+                          className="accent-[#FFD400]"
+                        />
+                        Sello 0-2s
+                      </label>
+
+                      <div className="flex items-center gap-1.5 font-mono text-[10px] text-[#98A0B0]">
+                        <span>{Math.round(chapter.vfx.intensity * 100)}%</span>
+                        <input
+                          type="range"
+                          min={0.2}
+                          max={1}
+                          step={0.05}
+                          value={chapter.vfx.intensity}
+                          onChange={(e) =>
+                            onUpdateChapter({
+                              ...chapter,
+                              vfx: { ...chapter.vfx, intensity: Number(e.target.value) },
+                            })
+                          }
+                          className="noir-range w-16"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {VFX_LAYERS.map((layer) => {
+                      const enabled = chapter.vfx[layer.key];
+                      return (
+                        <button
+                          key={layer.key}
+                          type="button"
+                          onClick={() =>
+                            onUpdateChapter({
+                              ...chapter,
+                              vfx: { ...chapter.vfx, [layer.key]: !enabled },
+                            })
+                          }
+                          className={`min-w-0 rounded-lg border p-2 text-left transition ${
+                            enabled
+                              ? "border-[#FFD400]/80 bg-[#FFD400]/10 text-[#F2EFE9]"
+                              : "border-white/8 bg-[#08090C] text-[#98A0B0]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="truncate text-[11px] font-bold">{layer.label}</span>
+                            <span
+                              className={`h-2 w-2 shrink-0 rounded-full ${
+                                enabled ? "bg-[#FFD400]" : "bg-white/15"
+                              }`}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* RAPID PUBLISHING PANEL + QUEUE */}
-      <section className="grid gap-6 lg:grid-cols-12">
+      <section className="grid min-w-0 gap-5 lg:grid-cols-12">
         {/* 1-Tap Copy & Platform Copy Editor */}
-        <div className="noir-surface space-y-4 rounded-xl p-4 sm:p-5 lg:col-span-7">
+        <div className="noir-surface min-w-0 space-y-4 rounded-xl p-4 sm:p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Send className="h-5 w-5 text-[#FFD400]" />

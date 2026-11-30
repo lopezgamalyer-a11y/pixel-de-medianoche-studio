@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import {
   Camera,
+  ChevronDown,
+  ChevronUp,
   Film,
   KeyRound,
   Lock,
@@ -32,6 +34,7 @@ interface LoreDirectorTabProps {
   project: SeriesProject;
   chapter: Chapter;
   credentials: LocalCredentials;
+  proMode: boolean;
   onUpdateProject: (updated: SeriesProject) => void;
   onUpdateChapter: (updated: Chapter) => void;
   onUpdateCredentials: (next: LocalCredentials) => void;
@@ -43,6 +46,7 @@ export function LoreDirectorTab({
   project,
   chapter,
   credentials,
+  proMode,
   onUpdateProject,
   onUpdateChapter,
   onUpdateCredentials,
@@ -52,6 +56,8 @@ export function LoreDirectorTab({
   const [analyzing, setAnalyzing] = useState(false);
   const [directorReport, setDirectorReport] = useState<string>("");
   const [showKeyBox, setShowKeyBox] = useState(false);
+  const [showLoreAndCast, setShowLoreAndCast] = useState(false);
+  const loreOpen = proMode || showLoreAndCast;
 
   const updateCastMember = (index: number, patch: Partial<CastMember>) => {
     const nextCast = project.cast.map((c, idx) => (idx === index ? { ...c, ...patch } : c));
@@ -171,35 +177,48 @@ export function LoreDirectorTab({
   const totalSec = chapter.scenes.reduce((sum, s) => sum + s.durationSec, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#FFD400]">
-            Biblia Noir · Elenco Fijo (Máx 3) · Director IA
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#FFD400]">
+            Paso 1 · Guion y Cortes Automáticos
           </p>
-          <h1 className="font-display text-3xl font-bold uppercase tracking-wide sm:text-4xl">
-            Lore, Elenco y Director IA
+          <h1 className="font-display text-2xl font-bold uppercase tracking-wide sm:text-4xl">
+            {proMode ? "Lore, Elenco y Director IA" : "Tu Historia → Escenas"}
           </h1>
-          <p className="mt-1 text-sm text-[#98A0B0]">
-            Bloquea hasta 3 personajes (<code className="text-[#FFD400]">@Personaje1..3</code>) y convierte tu guion en cortes de 3-5s con Gancho 0-2s + sello {BRAND_STAMP}.
+          <p className="mt-1 text-xs text-[#98A0B0] sm:text-sm">
+            {proMode
+              ? `Bloquea hasta 3 personajes (@Personaje1..3) y convierte tu guion en cortes de 3-5s con Gancho 0-2s + sello ${BRAND_STAMP}.`
+              : "Escribe o pega tu historia y toca el botón amarillo. La app crea todas las escenas automáticamente."}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowKeyBox((v) => !v)}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-white/10 bg-[#12141B] px-3.5 py-2 text-xs font-semibold text-[#F2EFE9] transition hover:border-[#FFD400]/50"
-        >
-          <KeyRound className="h-4 w-4 text-[#FFD400]" />
-          {credentials.geminiApiKey ? "Gemini Key Activa" : "Configurar Gemini Free Tier"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {proMode && (
+            <button
+              type="button"
+              onClick={() => setShowKeyBox((v) => !v)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/10 bg-[#12141B] px-3 py-1.5 text-xs font-semibold text-[#F2EFE9] transition hover:border-[#FFD400]/50"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-[#FFD400]" />
+              {credentials.geminiApiKey ? "Gemini Key Activa" : "Gemini API Key"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onGoToVisual}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#2B4C7E] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[#F2EFE9]"
+          >
+            Ir a Google Flow →
+          </button>
+        </div>
       </div>
 
       {showKeyBox && (
         <div className="noir-surface rounded-xl p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="flex-1">
+            <label className="min-w-0 flex-1">
               <span className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-[#FFD400]">
                 Gemini API Key (Free Tier — solo se guarda en tu navegador)
               </span>
@@ -210,7 +229,7 @@ export function LoreDirectorTab({
                   onUpdateCredentials({ ...credentials, geminiApiKey: e.target.value })
                 }
                 placeholder="AIzaSy… (opcional; sin clave usa el respaldo local automático)"
-                className="w-full rounded-lg border border-white/10 bg-[#08090C] px-3 py-2 font-mono text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
+                className="w-full min-w-0 rounded-lg border border-white/10 bg-[#08090C] px-3 py-2 font-mono text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
               />
             </label>
             <button
@@ -227,176 +246,182 @@ export function LoreDirectorTab({
         </div>
       )}
 
-      {/* Series Lore & Style Lock */}
-      <section className="noir-surface rounded-xl p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-bold uppercase tracking-wide">
-            Biblia del Universo Noir
-          </h2>
-          <button
-            type="button"
-            onClick={() =>
-              onUpdateProject({
-                ...project,
-                lore: { ...project.lore, styleLockEnabled: !project.lore.styleLockEnabled },
-              })
-            }
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-semibold transition ${
-              project.lore.styleLockEnabled
-                ? "bg-[#FFD400]/15 text-[#FFD400]"
-                : "bg-white/5 text-[#98A0B0]"
-            }`}
-          >
-            {project.lore.styleLockEnabled ? (
-              <Lock className="h-3.5 w-3.5" />
-            ) : (
-              <Unlock className="h-3.5 w-3.5" />
-            )}
-            Candado Estilo 90s {project.lore.styleLockEnabled ? "ACTIVO" : "LIBRE"}
-          </button>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#98A0B0]">
-              Sinopsis de la Serie
+      {/* Collapsible Lore + Fixed 3-Person Cast (open automatically in Pro Mode) */}
+      <div className="noir-surface rounded-xl">
+        <button
+          type="button"
+          onClick={() => setShowLoreAndCast((v) => !v)}
+          className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <UserCheck className="h-4 w-4 shrink-0 text-[#FFD400]" />
+            <span className="truncate font-display text-sm font-bold uppercase tracking-wider text-[#F2EFE9]">
+              Elenco Fijo (@Personaje1..3) y Lore Noir {loreOpen ? "" : "(Opcional)"}
             </span>
-            <textarea
-              rows={2}
-              value={project.lore.synopsis}
-              onChange={(e) =>
-                onUpdateProject({
-                  ...project,
-                  lore: { ...project.lore, synopsis: e.target.value },
-                })
-              }
-              className="w-full rounded-lg border border-white/10 bg-[#08090C] p-2.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
-            />
-          </label>
-
-          <label className="block">
-            <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#98A0B0]">
-              Escenario y Atmósfera Recurrente
-            </span>
-            <textarea
-              rows={2}
-              value={project.lore.setting}
-              onChange={(e) =>
-                onUpdateProject({
-                  ...project,
-                  lore: { ...project.lore, setting: e.target.value },
-                })
-              }
-              className="w-full rounded-lg border border-white/10 bg-[#08090C] p-2.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
-            />
-          </label>
-        </div>
-
-        <div className="mt-3 rounded-lg border border-[#2B4C7E]/40 bg-[#08090C]/90 px-3 py-2 font-mono text-[11px] text-[#98A0B0]">
-          <span className="text-[#FFD400]">CANDADO VISUAL FIJO:</span>{" "}
-          {project.lore.styleLockPrompt || NOIR_STYLE_LOCK}
-        </div>
-      </section>
-
-      {/* Fixed Cast (Max 3: @Personaje1..3) */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <UserCheck className="h-5 w-5 text-[#FFD400]" />
-            <h2 className="font-display text-xl font-bold uppercase tracking-wide">
-              Elenco Fijo (Hasta 3 Personajes con Candado)
-            </h2>
           </div>
-          <span className="font-mono text-[11px] text-[#98A0B0]">
-            Usa @Personaje1..3 en el guion
-          </span>
-        </div>
+          {loreOpen ? (
+            <ChevronUp className="h-4 w-4 shrink-0 text-[#98A0B0]" />
+          ) : (
+            <ChevronDown className="h-4 w-4 shrink-0 text-[#98A0B0]" />
+          )}
+        </button>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          {project.cast.slice(0, 3).map((member, idx) => (
-            <div key={member.id} className="noir-surface flex flex-col rounded-xl p-4">
-              <div className="flex items-start gap-3">
-                <label className="group relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-white/15 bg-[#08090C]">
-                  {member.referenceImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={member.referenceImage}
-                      alt={member.name}
-                      className="h-full w-full object-cover"
-                    />
+        {loreOpen && (
+          <div className="space-y-5 border-t border-white/8 p-4">
+            {/* Series Lore & Style Lock */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold uppercase tracking-wide">
+                  Biblia del Universo Noir
+                </h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateProject({
+                      ...project,
+                      lore: { ...project.lore, styleLockEnabled: !project.lore.styleLockEnabled },
+                    })
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] font-semibold transition ${
+                    project.lore.styleLockEnabled
+                      ? "bg-[#FFD400]/15 text-[#FFD400]"
+                      : "bg-white/5 text-[#98A0B0]"
+                  }`}
+                >
+                  {project.lore.styleLockEnabled ? (
+                    <Lock className="h-3 w-3" />
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center text-[10px] text-[#98A0B0]">
-                      <Upload className="h-4 w-4 mb-0.5" />
-                      Ref
-                    </div>
+                    <Unlock className="h-3 w-3" />
                   )}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleCastPhoto(idx, e.target.files?.[0])}
-                    className="hidden"
+                  Candado 90s {project.lore.styleLockEnabled ? "ACTIVO" : "LIBRE"}
+                </button>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="block min-w-0">
+                  <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#98A0B0]">
+                    Sinopsis de la Serie
+                  </span>
+                  <textarea
+                    rows={2}
+                    value={project.lore.synopsis}
+                    onChange={(e) =>
+                      onUpdateProject({
+                        ...project,
+                        lore: { ...project.lore, synopsis: e.target.value },
+                      })
+                    }
+                    className="w-full min-w-0 rounded-lg border border-white/10 bg-[#08090C] p-2.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
                   />
                 </label>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="rounded bg-[#FFD400]/15 px-2 py-0.5 font-mono text-[11px] font-bold text-[#FFD400]">
-                      {member.handle}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateCastMember(idx, { styleLocked: !member.styleLocked })
-                      }
-                      title="Candado de estilo del personaje"
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] ${
-                        member.styleLocked
-                          ? "bg-[#2B4C7E]/50 text-[#F2EFE9]"
-                          : "bg-white/5 text-[#98A0B0]"
-                      }`}
-                    >
-                      {member.styleLocked ? (
-                        <Lock className="h-3 w-3" />
-                      ) : (
-                        <Unlock className="h-3 w-3" />
-                      )}
-                      {member.styleLocked ? "Fijo" : "Libre"}
-                    </button>
-                  </div>
-
-                  <input
-                    type="text"
-                    value={member.name}
-                    onChange={(e) => updateCastMember(idx, { name: e.target.value })}
-                    className="mt-1.5 w-full rounded border border-white/10 bg-[#08090C] px-2 py-1 text-xs font-semibold text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
-                    placeholder="Nombre del personaje"
+                <label className="block min-w-0">
+                  <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#98A0B0]">
+                    Escenario y Atmósfera Recurrente
+                  </span>
+                  <textarea
+                    rows={2}
+                    value={project.lore.setting}
+                    onChange={(e) =>
+                      onUpdateProject({
+                        ...project,
+                        lore: { ...project.lore, setting: e.target.value },
+                      })
+                    }
+                    className="w-full min-w-0 rounded-lg border border-white/10 bg-[#08090C] p-2.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
                   />
-                </div>
+                </label>
               </div>
 
-              <div className="mt-3 space-y-2">
-                <input
-                  type="text"
-                  value={member.visualTraits}
-                  onChange={(e) => updateCastMember(idx, { visualTraits: e.target.value })}
-                  placeholder="Rasgos físicos en inglés/español para consistencia…"
-                  className="w-full rounded border border-white/10 bg-[#08090C] px-2.5 py-1.5 text-[11px] text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
-                />
-                <input
-                  type="text"
-                  value={member.wardrobe}
-                  onChange={(e) => updateCastMember(idx, { wardrobe: e.target.value })}
-                  placeholder="Vestuario fijo (ej. trenchcoat negro mojado, sombrero…)"
-                  className="w-full rounded border border-white/10 bg-[#08090C] px-2.5 py-1.5 text-[11px] text-[#98A0B0] focus:border-[#FFD400] focus:outline-none"
-                />
+              <div className="break-words rounded-lg border border-[#2B4C7E]/40 bg-[#08090C]/90 px-3 py-2 font-mono text-[10px] text-[#98A0B0]">
+                <span className="text-[#FFD400]">CANDADO VISUAL:</span>{" "}
+                {project.lore.styleLockPrompt || NOIR_STYLE_LOCK}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
+
+            {/* Fixed Cast (Max 3: @Personaje1..3) */}
+            <div className="grid gap-3 md:grid-cols-3">
+              {project.cast.slice(0, 3).map((member, idx) => (
+                <div key={member.id} className="flex min-w-0 flex-col rounded-xl border border-white/8 bg-[#08090C]/80 p-3">
+                  <div className="flex items-start gap-2.5">
+                    <label className="group relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-white/15 bg-[#12141B]">
+                      {member.referenceImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={member.referenceImage}
+                          alt={member.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center text-[10px] text-[#98A0B0]">
+                          <Upload className="mb-0.5 h-3.5 w-3.5" />
+                          Ref
+                        </div>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleCastPhoto(idx, e.target.files?.[0])}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="rounded bg-[#FFD400]/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#FFD400]">
+                          {member.handle}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCastMember(idx, { styleLocked: !member.styleLocked })
+                          }
+                          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                            member.styleLocked
+                              ? "bg-[#2B4C7E]/50 text-[#F2EFE9]"
+                              : "bg-white/5 text-[#98A0B0]"
+                          }`}
+                        >
+                          {member.styleLocked ? <Lock className="h-2.5 w-2.5" /> : <Unlock className="h-2.5 w-2.5" />}
+                          {member.styleLocked ? "Fijo" : "Libre"}
+                        </button>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={member.name}
+                        onChange={(e) => updateCastMember(idx, { name: e.target.value })}
+                        className="mt-1.5 w-full min-w-0 rounded border border-white/10 bg-[#12141B] px-2 py-1 text-xs font-semibold text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
+                        placeholder="Nombre"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 space-y-1.5">
+                    <input
+                      type="text"
+                      value={member.visualTraits}
+                      onChange={(e) => updateCastMember(idx, { visualTraits: e.target.value })}
+                      placeholder="Rasgos físicos…"
+                      className="w-full min-w-0 rounded border border-white/10 bg-[#12141B] px-2 py-1 text-[11px] text-[#F2EFE9]"
+                    />
+                    <input
+                      type="text"
+                      value={member.wardrobe}
+                      onChange={(e) => updateCastMember(idx, { wardrobe: e.target.value })}
+                      placeholder="Vestuario fijo…"
+                      className="w-full min-w-0 rounded border border-white/10 bg-[#12141B] px-2 py-1 text-[11px] text-[#98A0B0]"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Full Script + Director IA Engine */}
-      <section className="noir-surface rounded-xl p-4 sm:p-5">
+      <section className="noir-surface w-full min-w-0 rounded-xl p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="font-mono text-[10px] uppercase tracking-wider text-[#FFD400]">

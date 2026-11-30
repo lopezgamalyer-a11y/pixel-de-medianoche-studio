@@ -33,6 +33,7 @@ interface LocalBackendHealth {
 interface SeriesTabProps {
   projects: SeriesProject[];
   activeProject: SeriesProject;
+  proMode: boolean;
   onSelectProject: (projectId: string) => void;
   onSelectChapter: (chapterId: string) => void;
   onCreateProject: (title: string, format: ProjectFormat) => void;
@@ -48,6 +49,7 @@ interface SeriesTabProps {
 export function SeriesTab({
   projects,
   activeProject,
+  proMode,
   onSelectProject,
   onSelectChapter,
   onCreateProject,
@@ -210,19 +212,20 @@ export function SeriesTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       {/* Header + Quick .pixel & Wi-Fi Actions */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#FFD400]">
-            Archivo Local IndexedDB · Local-First
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#FFD400]">
+            {proMode ? "Archivo Local IndexedDB · Local-First" : "Estudio Móvil · Listo en 3 Pasos"}
           </p>
-          <h1 className="font-display text-3xl font-bold uppercase tracking-wide text-[#F2EFE9] sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold uppercase tracking-wide text-[#F2EFE9] sm:text-4xl">
             Mis Series Noir
           </h1>
-          <p className="mt-1 text-sm text-[#98A0B0]">
-            Organiza tus series de 6 capítulos (~2 min) o tráilers rápidos (25-45s), respalda en{" "}
-            <span className="font-mono text-[#F2EFE9]">.pixel</span> o sincroniza PC ↔ Móvil por QR.
+          <p className="mt-1 text-xs text-[#98A0B0] sm:text-sm">
+            {proMode
+              ? "Series de 6 capítulos (~2 min) o tráilers rápidos (25-45s), respaldo .pixel y sync Wi-Fi QR."
+              : "Elige una serie o crea un video rápido y sigue los 3 pasos sin complicaciones."}
           </p>
         </div>
 
@@ -233,19 +236,19 @@ export function SeriesTab({
               downloadPixelFile(activeProject);
               onNotify(`Respaldo "${activeProject.title}.pixel" descargado.`, "gold");
             }}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-white/10 bg-[#12141B] px-3.5 py-2 text-xs font-semibold text-[#F2EFE9] transition hover:border-[#FFD400]/50 hover:text-[#FFD400]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/10 bg-[#12141B] px-3 py-1.5 text-xs font-semibold text-[#F2EFE9] transition hover:border-[#FFD400]/50 hover:text-[#FFD400]"
           >
-            <Download className="h-4 w-4 text-[#FFD400]" />
-            Exportar .pixel
+            <Download className="h-3.5 w-3.5 text-[#FFD400]" />
+            .pixel
           </button>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-white/10 bg-[#12141B] px-3.5 py-2 text-xs font-semibold text-[#F2EFE9] transition hover:border-[#2B4C7E] hover:text-white"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/10 bg-[#12141B] px-3 py-1.5 text-xs font-semibold text-[#F2EFE9] transition hover:border-[#2B4C7E]"
           >
-            <Upload className="h-4 w-4 text-[#2B4C7E]" />
-            Importar .pixel
+            <Upload className="h-3.5 w-3.5 text-[#2B4C7E]" />
+            Importar
           </button>
           <input
             ref={fileInputRef}
@@ -258,17 +261,47 @@ export function SeriesTab({
           <button
             type="button"
             onClick={() => setShowQrPanel((v) => !v)}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
               showQrPanel
                 ? "bg-[#FFD400] text-[#08090C]"
                 : "border border-[#2B4C7E]/70 bg-[#2B4C7E]/25 text-[#F2EFE9] hover:bg-[#2B4C7E]/40"
             }`}
           >
-            <QrCode className="h-4 w-4" />
-            Sync Wi-Fi QR
+            <QrCode className="h-3.5 w-3.5" />
+            Wi-Fi QR
           </button>
         </div>
       </div>
+
+      {/* Express 3-Step Launcher in Fast Mode */}
+      {!proMode && (
+        <div className="noir-surface grid grid-cols-3 gap-2 rounded-xl p-3">
+          <button
+            type="button"
+            onClick={() => onGoToTab("lore")}
+            className="rounded-lg border border-white/10 bg-[#08090C] p-2.5 text-left transition hover:border-[#FFD400]"
+          >
+            <div className="font-mono text-[10px] font-bold text-[#FFD400]">PASO 1</div>
+            <div className="mt-0.5 text-xs font-bold text-[#F2EFE9]">Guion</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onGoToTab("visual")}
+            className="rounded-lg border border-white/10 bg-[#08090C] p-2.5 text-left transition hover:border-[#FFD400]"
+          >
+            <div className="font-mono text-[10px] font-bold text-[#FFD400]">PASO 2</div>
+            <div className="mt-0.5 text-xs font-bold text-[#F2EFE9]">Google Flow</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onGoToTab("editor")}
+            className="rounded-lg border border-[#FFD400]/40 bg-[#FFD400]/10 p-2.5 text-left transition hover:bg-[#FFD400]/20"
+          >
+            <div className="font-mono text-[10px] font-bold text-[#FFD400]">PASO 3</div>
+            <div className="mt-0.5 text-xs font-bold text-[#F2EFE9]">Crear Video</div>
+          </button>
+        </div>
+      )}
 
       {/* Wi-Fi Local QR Sync Panel */}
       {showQrPanel && (
@@ -430,14 +463,14 @@ export function SeriesTab({
       </form>
 
       {/* Main Split: Series Grid + Active Series Chapters */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-12">
         {/* Saved Series List */}
-        <div className="space-y-3 lg:col-span-5">
-          <div className="flex items-center justify-between">
+        <div className="min-w-0 space-y-3 lg:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-bold uppercase tracking-wide text-[#F2EFE9]">
               Catálogo en Dispositivo ({projects.length})
             </h2>
-            <span className="font-mono text-[11px] text-[#98A0B0]">Guardado automático</span>
+            <span className="font-mono text-[10px] text-[#98A0B0]">Guardado auto</span>
           </div>
 
           <div className="space-y-3">

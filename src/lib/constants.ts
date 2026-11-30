@@ -250,9 +250,65 @@ export function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+export function createDefaultGoogleFlowAccounts() {
+  const today = todayIsoDate();
+  return [
+    {
+      id: "gf-acc-1",
+      label: "Cuenta Google #1",
+      email: "",
+      dailyQuota: 20,
+      usedToday: 0,
+      exhaustedToday: false,
+      lastResetDate: today,
+    },
+    {
+      id: "gf-acc-2",
+      label: "Cuenta Google #2",
+      email: "",
+      dailyQuota: 20,
+      usedToday: 0,
+      exhaustedToday: false,
+      lastResetDate: today,
+    },
+    {
+      id: "gf-acc-3",
+      label: "Cuenta Google #3",
+      email: "",
+      dailyQuota: 20,
+      usedToday: 0,
+      exhaustedToday: false,
+      lastResetDate: today,
+    },
+  ];
+}
+
+export function buildGoogleFlowSwitchUrl(email?: string, forceAccountChooser = false): string {
+  const target = "https://labs.google/fx/tools/flow";
+  const cleanEmail = (email || "").trim();
+  if (cleanEmail && !forceAccountChooser) {
+    return `https://accounts.google.com/AccountChooser?Email=${encodeURIComponent(
+      cleanEmail
+    )}&continue=${encodeURIComponent(target)}`;
+  }
+  return `https://accounts.google.com/AccountChooser?continue=${encodeURIComponent(target)}`;
+}
+
 export function createDefaultProviders(): VisualProvider[] {
   const today = todayIsoDate();
   return [
+    {
+      id: "google-flow",
+      name: "Google Flow",
+      mode: "web-relay",
+      dailyQuota: 20,
+      usedToday: 0,
+      lastResetDate: today,
+      launchUrl: "https://labs.google/fx/tools/flow",
+      badge: "Multi-Gmail",
+      notes: "Usa tus cuentas de Gmail con cambio rápido de perfil cuando se acaban los créditos.",
+      enabled: true,
+    },
     {
       id: "pollinations",
       name: "Pollinations.ai",
@@ -262,19 +318,7 @@ export function createDefaultProviders(): VisualProvider[] {
       lastResetDate: today,
       launchUrl: "https://pollinations.ai",
       badge: "Directo Gratis",
-      notes: "Generación 9:16 directa en 1 clic sin API key. Ideal para arrancar la posta.",
-      enabled: true,
-    },
-    {
-      id: "google-flow",
-      name: "Google Flow",
-      mode: "web-relay",
-      dailyQuota: 20,
-      usedToday: 0,
-      lastResetDate: today,
-      launchUrl: "https://labs.google/fx/tools/flow",
-      badge: "Posta Web",
-      notes: "Copia el Prompt Maestro con candado noir, genera en Flow y sube el frame.",
+      notes: "Generación 9:16 directa aquí mismo en 1 toque sin salir de la app.",
       enabled: true,
     },
     {

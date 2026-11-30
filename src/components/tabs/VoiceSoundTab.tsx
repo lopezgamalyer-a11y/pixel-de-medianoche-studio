@@ -39,6 +39,7 @@ interface VoiceSoundTabProps {
   chapter: Chapter;
   credentials: LocalCredentials;
   backendOnline: boolean;
+  proMode: boolean;
   onUpdateChapter: (updated: Chapter) => void;
   onUpdateCredentials: (next: LocalCredentials) => void;
   onNotify: (msg: string, tone?: "gold" | "crimson" | "steel") => void;
@@ -49,6 +50,7 @@ export function VoiceSoundTab({
   chapter,
   credentials,
   backendOnline,
+  proMode,
   onUpdateChapter,
   onUpdateCredentials,
   onNotify,
@@ -344,14 +346,14 @@ export function VoiceSoundTab({
       : chapter.audio.processedDataUrl;
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#FFD400]">
-            Web Audio DSP · Adam Dark · Edge TTS · Auto-Ducking
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#FFD400]">
+            {proMode ? "Web Audio DSP · Adam Dark · Edge TTS · Auto-Ducking" : "Paso 3A · Voz Masculina Grave ES-419"}
           </p>
-          <h1 className="font-display text-3xl font-bold uppercase tracking-wide sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold uppercase tracking-wide sm:text-4xl">
             Estudio de Voz y Sonido
           </h1>
         </div>
@@ -359,36 +361,38 @@ export function VoiceSoundTab({
         <button
           type="button"
           onClick={onGoToEditor}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#2B4C7E] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F2EFE9] hover:brightness-110"
+          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#2B4C7E] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F2EFE9] hover:brightness-110"
         >
-          Ir a Editor 9:16 →
+          Siguiente: Crear Video →
         </button>
       </div>
 
       {/* Strict Voice Policy Banner */}
-      <div className="noir-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border-l-4 border-l-[#D92638] p-3.5">
-        <div className="flex items-center gap-2.5">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-[#D92638]" />
-          <div>
-            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#F2EFE9]">
-              Política Obligatoria de Voz: SIEMPRE Masculina Grave · Español Latino Neutro (es-419 / es-MX)
+      <div className="noir-surface flex flex-wrap items-center justify-between gap-2 rounded-xl border-l-4 border-l-[#D92638] p-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <ShieldAlert className="h-4 w-4 shrink-0 text-[#D92638]" />
+          <div className="min-w-0">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F2EFE9]">
+              SOLO Voz Masculina Grave · Español Latino (es-419 / es-MX)
             </div>
-            <p className="text-xs text-[#98A0B0]">
-              Bloqueo estricto en cliente y servidor: jamás voces femeninas ni acento castellano (es-ES).
-            </p>
+            {proMode && (
+              <p className="text-[11px] text-[#98A0B0]">
+                Bloqueo estricto en cliente y servidor: jamás voces femeninas ni acento castellano (es-ES).
+              </p>
+            )}
           </div>
         </div>
-        <span className="rounded bg-[#08090C] px-2.5 py-1 font-mono text-[10px] text-[#FFD400]">
-          {chapter.audio.voiceLabel || "Pendiente de pista"}
+        <span className="max-w-full truncate rounded bg-[#08090C] px-2 py-0.5 font-mono text-[10px] text-[#FFD400]">
+          {chapter.audio.voiceLabel || "Pendiente"}
         </span>
       </div>
 
-      {/* 3 Voice Source Modes */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* 3 Voice Source Modes (compact on iPhone) */}
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
         {[
-          { id: "recorded" as const, label: "1. Voz Propia Pro", sub: "Web Audio API + A/B", icon: Mic },
-          { id: "adam-dark" as const, label: "2. Voz IA Adam Dark", sub: "ElevenLabs v2 / Fish", icon: Cpu },
-          { id: "edge-tts" as const, label: "3. Edge TTS Gratis", sub: "Jorge & Alonso Neural", icon: AudioLines },
+          { id: "recorded" as const, label: "Mi Voz", sub: "Grabar + Noir", icon: Mic },
+          { id: "adam-dark" as const, label: "Adam Dark", sub: "Eleven / Fish", icon: Cpu },
+          { id: "edge-tts" as const, label: "Edge TTS", sub: "Jorge / Alonso", icon: AudioLines },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = voiceMode === tab.id;
@@ -397,17 +401,17 @@ export function VoiceSoundTab({
               key={tab.id}
               type="button"
               onClick={() => setVoiceMode(tab.id)}
-              className={`rounded-xl border p-3 text-left transition ${
+              className={`min-w-0 rounded-xl border p-2.5 text-left transition sm:p-3 ${
                 active
                   ? "border-[#FFD400] bg-[#FFD400]/10 text-[#F2EFE9]"
                   : "border-white/8 bg-[#12141B] text-[#98A0B0] hover:border-white/20"
               }`}
             >
-              <div className="flex items-center gap-2">
-                <Icon className={`h-4 w-4 ${active ? "text-[#FFD400]" : "text-[#98A0B0]"}`} />
-                <span className="text-xs font-bold sm:text-sm">{tab.label}</span>
+              <div className="flex items-center gap-1.5">
+                <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-[#FFD400]" : "text-[#98A0B0]"}`} />
+                <span className="truncate text-xs font-bold">{tab.label}</span>
               </div>
-              <div className="mt-0.5 font-mono text-[10px] opacity-80">{tab.sub}</div>
+              <div className="mt-0.5 truncate font-mono text-[9px] opacity-80 sm:text-[10px]">{tab.sub}</div>
             </button>
           );
         })}

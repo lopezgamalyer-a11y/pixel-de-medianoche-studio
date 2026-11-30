@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   DEFAULT_LOCAL_CREDENTIALS,
+  createDefaultGoogleFlowAccounts,
   createDefaultProviders,
 } from "@/lib/constants";
 import {
@@ -22,9 +23,11 @@ import {
   deleteProvider,
   deletePublishQueueItem,
   loadAllProjects,
+  loadGoogleFlowAccounts,
   loadLocalCredentials,
   loadProviders,
   loadPublishQueue,
+  saveGoogleFlowAccounts,
   saveLocalCredentials,
   saveProject,
   saveProvider,
@@ -37,6 +40,7 @@ import {
 } from "@/lib/demo-data";
 import type {
   Chapter,
+  GoogleFlowAccount,
   LocalCredentials,
   ProjectFormat,
   PublishQueueItem,
@@ -80,9 +84,13 @@ const NAV_ITEMS: {
 
 export function StudioShell() {
   const [activeTab, setActiveTab] = useState<StudioTabId>("series");
+  const [proMode, setProMode] = useState<boolean>(false);
   const [projects, setProjects] = useState<SeriesProject[]>(() => [createDemoSeries()]);
   const [activeProjectId, setActiveProjectId] = useState<string>("series-demo-subte-b");
   const [providers, setProviders] = useState<VisualProvider[]>(() => createDefaultProviders());
+  const [googleAccounts, setGoogleAccounts] = useState<GoogleFlowAccount[]>(() =>
+    createDefaultGoogleFlowAccounts()
+  );
   const [publishQueue, setPublishQueue] = useState<PublishQueueItem[]>([]);
   const [credentials, setCredentials] = useState<LocalCredentials>(DEFAULT_LOCAL_CREDENTIALS);
 
@@ -109,7 +117,7 @@ export function StudioShell() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Register PWA Service Worker & install prompt + parse QR ?sync=...
+  // Register PWA Service Worker & install prompt
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -158,10 +166,12 @@ export function StudioShell() {
         loadPublishQueue(),
       ]);
       const loadedCreds = loadLocalCredentials();
+      const loadedGoogleAccs = loadGoogleFlowAccounts();
       if (!mounted) return;
       setProjects(loadedProjects);
       setActiveProjectId(loadedProjects[0]?.id || "");
       setProviders(loadedProviders);
+      setGoogleAccounts(loadedGoogleAccs);
       setPublishQueue(loadedQueue);
       setCredentials(loadedCreds);
 
@@ -284,6 +294,11 @@ export function StudioShell() {
     deleteProvider(id).catch(() => {});
   }, []);
 
+  const handleUpdateGoogleAccounts = useCallback((accounts: GoogleFlowAccount[]) => {
+    setGoogleAccounts(accounts);
+    saveGoogleFlowAccounts(accounts);
+  }, []);
+
   const handleSaveQueueItem = useCallback((item: PublishQueueItem) => {
     setPublishQueue((prev) => {
       const exists = prev.some((q) => q.id === item.id);
@@ -328,6 +343,30 @@ export function StudioShell() {
             <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-[#FFD400]">
               Studio · 9:16 Noir
             </div>
+          </div>
+        </div>
+
+        {/* Mode Switch (Rápido vs Pro) */}
+        <div className="border-b border-white/8 px-4 py-3">
+          <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/10 bg-[#08090C] p-1">
+            <button
+              type="button"
+              onClick={() => setProMode(false)}
+              className={`rounded-md py-1 font-mono text-[10px] font-bold uppercase transition ${
+                !proMode ? "bg-[#FFD400] text-[#08090C]" : "text-[#98A0B0]"
+              }`}
+            >
+              Rápido
+            </button>
+            <button
+              type="button"
+              onClick={() => setProMode(true)}
+              className={`rounded-md py-1 font-mono text-[10px] font-bold uppercase transition ${
+                proMode ? "bg-[#2B4C7E] text-[#F2EFE9]" : "text-[#98A0B0]"
+              }`}
+            >
+              Modo Pro
+            </button>
           </div>
         </div>
 
@@ -426,17 +465,17 @@ export function StudioShell() {
 
       {/* MAIN CONTENT AREA */}
       <div className="flex min-h-screen min-w-0 w-full flex-1 flex-col lg:pl-64">
-        {/* MOBILE TOP BAR (< lg) */}
-        <header className="pt-safe sticky top-0 z-20 flex w-full items-center justify-between gap-2 border-b border-white/8 bg-[#08090C]/92 px-3.5 py-2.5 backdrop-blur-md lg:hidden">
-          <div className="flex min-w-0 items-center gap-2.5">
+        {/* MOBILE TOP BAR (< lg) — Ultra-compact for 360px-430px iPhones */}
+        <header className="pt-safe sticky top-0 z-20 flex w-full min-w-0 items-center justify-between gap-2 border-b border-white/8 bg-[#08090C]/95 px-3 py-2 backdrop-blur-md lg:hidden">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/icon-192.png"
               alt="Logo"
-              className="h-8 w-8 shrink-0 rounded-md border border-white/10"
+              className="h-7 w-7 shrink-0 rounded-md border border-white/10"
             />
-            <div className="min-w-0">
-              <div className="truncate font-display text-sm font-bold uppercase tracking-wider text-[#F2EFE9]">
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-display text-xs font-bold uppercase tracking-wider text-[#F2EFE9]">
                 Pixel de Medianoche
               </div>
               <div className="truncate font-mono text-[10px] text-[#FFD400]">
@@ -445,38 +484,53 @@ export function StudioShell() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setProMode((v) => !v)}
+              className={`min-h-[32px] rounded-lg border px-2 py-1 font-mono text-[10px] font-bold uppercase ${
+                proMode
+                  ? "border-[#2B4C7E] bg-[#2B4C7E]/40 text-[#F2EFE9]"
+                  : "border-white/10 bg-[#12141B] text-[#FFD400]"
+              }`}
+            >
+              {proMode ? "Pro" : "Rápido"}
+            </button>
+
             {!isStandalone && (
               <button
                 type="button"
                 onClick={handleInstallPwa}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#FFD400] px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-[#08090C]"
+                aria-label="Descargar App"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[#FFD400] px-2 py-1 font-mono text-[10px] font-bold uppercase text-[#08090C]"
               >
-                <Download className="h-3.5 w-3.5" />
-                Descargar App
+                <Download className="h-3 w-3 shrink-0" />
+                App
               </button>
             )}
+
             <button
               type="button"
               onClick={() => setShowBackendModal(true)}
               aria-label="Estado de Backend Local"
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border ${
+              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
                 backendHealth.online
                   ? "border-[#FFD400]/60 bg-[#FFD400]/15 text-[#FFD400]"
                   : "border-white/10 bg-[#12141B] text-[#98A0B0]"
               }`}
             >
-              {backendHealth.online ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}
+              {backendHealth.online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
             </button>
           </div>
         </header>
 
         {/* WORKSPACE VIEWPORT */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 lg:pb-12 lg:pt-8">
+        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 pb-28 pt-4 sm:px-6 lg:pb-12 lg:pt-8">
           {activeTab === "series" && (
             <SeriesTab
               projects={projects}
               activeProject={activeProject}
+              proMode={proMode}
               onSelectProject={(id) => setActiveProjectId(id)}
               onSelectChapter={(chId) =>
                 handleUpdateProject({ ...activeProject, activeChapterId: chId })
@@ -497,6 +551,7 @@ export function StudioShell() {
               project={activeProject}
               chapter={activeChapter}
               credentials={credentials}
+              proMode={proMode}
               onUpdateProject={handleUpdateProject}
               onUpdateChapter={handleUpdateChapter}
               onUpdateCredentials={handleUpdateCredentials}
@@ -510,11 +565,14 @@ export function StudioShell() {
               project={activeProject}
               chapter={activeChapter}
               providers={providers}
+              googleAccounts={googleAccounts}
               credentials={credentials}
+              proMode={proMode}
               onUpdateChapter={handleUpdateChapter}
               onUpdateProvider={handleUpdateProvider}
               onAddProvider={handleAddProvider}
               onDeleteProvider={handleDeleteProvider}
+              onUpdateGoogleAccounts={handleUpdateGoogleAccounts}
               onUpdateCredentials={handleUpdateCredentials}
               onNotify={notify}
               onGoToVoice={() => setActiveTab("voice")}
@@ -526,6 +584,7 @@ export function StudioShell() {
               chapter={activeChapter}
               credentials={credentials}
               backendOnline={backendHealth.online}
+              proMode={proMode}
               onUpdateChapter={handleUpdateChapter}
               onUpdateCredentials={handleUpdateCredentials}
               onNotify={notify}
@@ -541,6 +600,7 @@ export function StudioShell() {
               credentials={credentials}
               backendOnline={backendHealth.online}
               ffmpegAvailable={Boolean(backendHealth.ffmpegAvailable)}
+              proMode={proMode}
               onUpdateChapter={handleUpdateChapter}
               onSaveQueueItem={handleSaveQueueItem}
               onDeleteQueueItem={handleDeleteQueueItem}

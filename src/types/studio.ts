@@ -205,6 +205,16 @@ export interface LocalCredentials {
   localBackendUrl: string;
 }
 
+export interface GoogleFlowAccount {
+  id: string;
+  label: string;
+  email: string;
+  dailyQuota: number;
+  usedToday: number;
+  exhaustedToday: boolean;
+  lastResetDate: string; // YYYY-MM-DD
+}
+
 export interface PixelArchiveV1 {
   signature: "PIXEL_MEDIANOCHE_STUDIO_V1";
   exportedAt: string;
