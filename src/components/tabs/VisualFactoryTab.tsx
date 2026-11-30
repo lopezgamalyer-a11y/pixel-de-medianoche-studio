@@ -76,7 +76,6 @@ export function VisualFactoryTab({
   const [showAddGmail, setShowAddGmail] = useState(false);
   const [newGmailEmail, setNewGmailEmail] = useState("");
   const [newGmailLabel, setNewGmailLabel] = useState("");
-  const [newGmailQuota, setNewGmailQuota] = useState(20);
 
   const [activeProviderId, setActiveProviderId] = useState<string>(
     providers[0]?.id || "google-flow"
@@ -100,60 +99,35 @@ export function VisualFactoryTab({
   const activeProvider =
     providers.find((p) => p.id === activeProviderId) || providers[0];
 
-  const availableGoogleCount = googleAccounts.filter((a) => !a.exhaustedToday).length;
-
-  const markGoogleCreditUsed = (account: GoogleFlowAccount) => {
-    const nextUsed = account.usedToday + 1;
-    const exhausted = nextUsed >= account.dailyQuota;
+  const trackGoogleFlowImage = (account: GoogleFlowAccount) => {
+    // Las imágenes en Google Flow no consumen créditos: solo contamos cuántas llevas hoy sin bloquear ni agotar cuentas.
     const updated = googleAccounts.map((a) =>
       a.id === account.id
-        ? { ...a, usedToday: nextUsed, exhaustedToday: exhausted, lastResetDate: todayIsoDate() }
+        ? { ...a, usedToday: a.usedToday + 1, exhaustedToday: false, lastResetDate: todayIsoDate() }
         : a
     );
     onUpdateGoogleAccounts(updated);
   };
 
-  // Core feature requested: Switch to another Google profile when credits run out!
-  const handleSwitchGoogleProfile = (markCurrentExhausted: boolean, openChooserNow = true) => {
+  // Switch cleanly to next Google profile (useful for video credits or switching accounts anytime)
+  const handleSwitchGoogleProfile = (openChooserNow = true) => {
     const currentIdx = googleAccounts.findIndex((a) => a.id === activeGoogleAccount?.id);
-    const updatedList = googleAccounts.map((acc, idx) =>
-      markCurrentExhausted && idx === currentIdx
-        ? { ...acc, exhaustedToday: true, usedToday: acc.dailyQuota }
-        : acc
-    );
-
-    if (markCurrentExhausted) {
-      onUpdateGoogleAccounts(updatedList);
-    }
-
-    let nextAcc: GoogleFlowAccount | undefined;
-    for (let offset = 1; offset <= updatedList.length; offset++) {
-      const candidate = updatedList[(Math.max(0, currentIdx) + offset) % updatedList.length];
-      if (candidate && !candidate.exhaustedToday) {
-        nextAcc = candidate;
-        break;
-      }
-    }
+    const nextIdx = (Math.max(0, currentIdx) + 1) % Math.max(1, googleAccounts.length);
+    const nextAcc = googleAccounts[nextIdx];
 
     if (nextAcc) {
       setActiveGoogleId(nextAcc.id);
       const displayName = nextAcc.email || nextAcc.label;
       onNotify(
-        `Cambiaste a ${displayName}. Se abrirá Google para entrar con ese perfil en Google Flow.`,
+        `Perfil activo cambiado a ${displayName}. Abriendo selector de Google Flow…`,
         "gold"
       );
       if (openChooserNow) {
         const url = buildGoogleFlowSwitchUrl(nextAcc.email, !nextAcc.email);
         window.open(url, "_blank", "noopener,noreferrer");
       }
-    } else {
-      onNotify(
-        "Marcaste todas tus cuentas Gmail guardadas como agotadas hoy. Abriendo selector de Google para elegir otro correo o agrega más Gmails.",
-        "steel"
-      );
-      if (openChooserNow) {
-        window.open(buildGoogleFlowSwitchUrl("", true), "_blank", "noopener,noreferrer");
-      }
+    } else if (openChooserNow) {
+      window.open(buildGoogleFlowSwitchUrl("", true), "_blank", "noopener,noreferrer");
     }
   };
 
@@ -168,7 +142,7 @@ export function VisualFactoryTab({
     }
 
     if (activeGoogleAccount) {
-      markGoogleCreditUsed(activeGoogleAccount);
+      trackGoogleFlowImage(activeGoogleAccount);
     }
 
     const url = buildGoogleFlowSwitchUrl(
@@ -191,7 +165,7 @@ export function VisualFactoryTab({
       id: `gf-acc-${Date.now()}`,
       label,
       email,
-      dailyQuota: Math.max(1, Number(newGmailQuota) || 20),
+      dailyQuota: 999,
       usedToday: 0,
       exhaustedToday: false,
       lastResetDate: todayIsoDate(),
@@ -369,7 +343,7 @@ export function VisualFactoryTab({
             Fábrica Visual · Google Flow
           </h1>
           <p className="mt-1 text-xs text-[#98A0B0] sm:text-sm">
-            Abre Google Flow con tus cuentas Gmail, rota de perfil cuando se acaben los créditos y sube tus fotos en 1 toque.
+            Las imágenes en <strong className="text-[#FFD400]">Google Flow no cobran créditos (0 créditos)</strong>. Genera todas las que quieras o cambia de perfil Gmail si necesitas créditos para video.
           </p>
         </div>
 
@@ -389,14 +363,14 @@ export function VisualFactoryTab({
             <UserRoundCheck className="h-5 w-5 shrink-0 text-[#FFD400]" />
             <div>
               <h2 className="font-display text-lg font-bold uppercase tracking-wide text-[#F2EFE9]">
-                Mis Cuentas de Google Flow ({availableGoogleCount}/{googleAccounts.length} con créditos)
+                Google Flow · Imágenes 0 Créditos (∞)
               </h2>
               <p className="text-[11px] text-[#98A0B0]">
-                Activa:{" "}
+                Perfil activo:{" "}
                 <span className="font-mono text-[#FFD400]">
                   {activeGoogleAccount?.email || activeGoogleAccount?.label}
                 </span>{" "}
-                ({activeGoogleAccount?.usedToday ?? 0}/{activeGoogleAccount?.dailyQuota ?? 20} hoy)
+                · {activeGoogleAccount?.usedToday ?? 0} img hoy
               </p>
             </div>
           </div>
@@ -405,7 +379,7 @@ export function VisualFactoryTab({
             <button
               type="button"
               onClick={handleResetAllGmails}
-              title="Reiniciar créditos de hoy"
+              title="Reiniciar contador de hoy"
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-[#08090C] text-[#98A0B0] hover:text-[#FFD400]"
             >
               <RefreshCcw className="h-3.5 w-3.5" />
@@ -430,20 +404,16 @@ export function VisualFactoryTab({
                 key={acc.id}
                 onClick={() => setActiveGoogleId(acc.id)}
                 className={`flex max-w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
-                  acc.exhaustedToday
-                    ? "border-[#D92638]/40 bg-[#D92638]/10 text-[#98A0B0] line-through"
-                    : isSelected
-                      ? "border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]"
-                      : "border-white/10 bg-[#08090C] text-[#F2EFE9] hover:border-white/25"
+                  isSelected
+                    ? "border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]"
+                    : "border-white/10 bg-[#08090C] text-[#F2EFE9] hover:border-white/25"
                 }`}
               >
                 <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span className="max-w-[155px] truncate font-medium">
                   {acc.email || acc.label}
                 </span>
-                <span className="font-mono text-[10px] opacity-80">
-                  {acc.exhaustedToday ? "0" : `${acc.dailyQuota - acc.usedToday}`}
-                </span>
+                <span className="font-mono text-[10px] opacity-80">∞</span>
                 {googleAccounts.length > 1 && (
                   <button
                     type="button"
@@ -482,22 +452,12 @@ export function VisualFactoryTab({
               placeholder="Alias (ej. Gmail 4)"
               className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-[#12141B] px-3 py-1.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
             />
-            <div className="flex gap-2">
-              <input
-                type="number"
-                min={1}
-                value={newGmailQuota}
-                onChange={(e) => setNewGmailQuota(Number(e.target.value))}
-                className="min-h-[40px] w-16 rounded-lg border border-white/10 bg-[#12141B] px-2 text-center font-mono text-xs text-[#FFD400]"
-                title="Créditos diarios estimados"
-              />
-              <button
-                type="submit"
-                className="min-h-[40px] flex-1 rounded-lg bg-[#FFD400] px-3 text-xs font-bold uppercase text-[#08090C]"
-              >
-                Guardar
-              </button>
-            </div>
+            <button
+              type="submit"
+              className="min-h-[40px] w-full rounded-lg bg-[#FFD400] px-3 text-xs font-bold uppercase text-[#08090C]"
+            >
+              Guardar Perfil
+            </button>
           </form>
         )}
 
@@ -505,11 +465,11 @@ export function VisualFactoryTab({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
-            onClick={() => handleSwitchGoogleProfile(true, true)}
+            onClick={() => handleSwitchGoogleProfile(true)}
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#FFD400] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#08090C] transition hover:brightness-110"
           >
             <ArrowRightLeft className="h-4 w-4 shrink-0" />
-            Se acabaron créditos → Cambiar Perfil Google
+            Cambiar a otro perfil de Google
           </button>
 
           <button
@@ -520,7 +480,7 @@ export function VisualFactoryTab({
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#2B4C7E] bg-[#2B4C7E]/30 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#F2EFE9] transition hover:bg-[#2B4C7E]/50"
           >
             <ExternalLink className="h-4 w-4 shrink-0 text-[#FFD400]" />
-            Elegir otro Gmail en Google Flow
+            Elegir Gmail directo en Google
           </button>
         </div>
       </section>
@@ -646,19 +606,15 @@ export function VisualFactoryTab({
         })}
       </section>
 
-      {/* BOTTOM QUICK GOOGLE PROFILE SWITCH BAR (Easy thumb access at bottom of list) */}
+      {/* BOTTOM QUICK GOOGLE PROFILE SWITCH BAR */}
       <div className="noir-surface flex flex-col gap-2 rounded-xl p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-xs text-[#98A0B0]">
-          ¿Te quedaste sin créditos en{" "}
-          <strong className="text-[#F2EFE9]">
-            {activeGoogleAccount?.email || activeGoogleAccount?.label}
-          </strong>
-          ?
+          Imágenes en Google Flow son <strong className="text-[#FFD400]">0 créditos</strong>. ¿Quieres cambiar de Gmail (ej. para video)?
         </div>
         <button
           type="button"
-          onClick={() => handleSwitchGoogleProfile(true, true)}
-          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#FFD400] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#08090C]"
+          onClick={() => handleSwitchGoogleProfile(true)}
+          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[#FFD400] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#08090C]"
         >
           <ArrowRightLeft className="h-4 w-4" />
           Cambiar a otro perfil de Google
