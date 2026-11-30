@@ -88,6 +88,8 @@ export function StudioShell() {
 
   const [backendHealth, setBackendHealth] = useState<BackendHealth>({ online: false });
   const [showBackendModal, setShowBackendModal] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [toast, setToast] = useState<{ msg: string; tone: "gold" | "crimson" | "steel" } | null>(
     null
@@ -170,6 +172,11 @@ export function StudioShell() {
         setInitialSyncParams({ wsUrl: syncWs, room });
         setActiveTab("series");
       }
+
+      const standalone =
+        window.matchMedia?.("(display-mode: standalone)").matches ||
+        Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+      setIsStandalone(standalone);
 
       await checkLocalBackend(loadedCreds.localBackendUrl);
     })();
@@ -291,9 +298,12 @@ export function StudioShell() {
   }, []);
 
   const handleInstallPwa = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    setInstallPrompt(null);
+    if (installPrompt) {
+      await installPrompt.prompt();
+      setInstallPrompt(null);
+      return;
+    }
+    setShowInstallModal(true);
   };
 
   if (!activeProject || !activeChapter) {
@@ -401,14 +411,14 @@ export function StudioShell() {
             <Server className="h-3.5 w-3.5 text-[#98A0B0]" />
           </button>
 
-          {installPrompt && (
+          {!isStandalone && (
             <button
               type="button"
               onClick={handleInstallPwa}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#FFD400]/40 bg-[#FFD400]/10 py-2 text-xs font-bold text-[#FFD400]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#FFD400]/50 bg-[#FFD400]/12 py-2.5 text-xs font-bold uppercase tracking-wider text-[#FFD400] transition hover:bg-[#FFD400] hover:text-[#08090C]"
             >
               <Download className="h-3.5 w-3.5" />
-              Instalar App PWA
+              Descargar App
             </button>
           )}
         </div>
@@ -436,13 +446,14 @@ export function StudioShell() {
           </div>
 
           <div className="flex items-center gap-2">
-            {installPrompt && (
+            {!isStandalone && (
               <button
                 type="button"
                 onClick={handleInstallPwa}
-                className="rounded-lg bg-[#FFD400] px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-[#08090C]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#FFD400] px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-[#08090C]"
               >
-                Instalar
+                <Download className="h-3.5 w-3.5" />
+                Descargar App
               </button>
             )}
             <button
@@ -657,6 +668,82 @@ export function StudioShell() {
                 className="rounded-lg bg-[#FFD400] px-4 py-2 text-xs font-bold uppercase text-[#08090C]"
               >
                 Probar Conexión
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PWA INSTALL GUIDE MODAL (iPhone & Android) */}
+      {showInstallModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setShowInstallModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="noir-surface w-full max-w-md space-y-4 rounded-2xl p-5"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Download className="h-5 w-5 text-[#FFD400]" />
+                <h2 className="font-display text-xl font-bold uppercase tracking-wide">
+                  Descargar App en tu Celular
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInstallModal(false)}
+                className="rounded-lg p-1 text-[#98A0B0] hover:text-[#F2EFE9]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs leading-relaxed text-[#F2EFE9]">
+              <div className="rounded-xl border border-white/10 bg-[#08090C] p-3.5">
+                <div className="font-mono text-[11px] font-bold uppercase text-[#FFD400]">
+                  iPhone (Safari)
+                </div>
+                <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[#98A0B0]">
+                  <li>
+                    Toca el botón <strong className="text-[#F2EFE9]">Compartir</strong> (cuadrado con flecha hacia arriba) abajo en Safari.
+                  </li>
+                  <li>
+                    Desliza hacia abajo y toca <strong className="text-[#F2EFE9]">Agregar a inicio</strong>.
+                  </li>
+                  <li>
+                    Pulsa <strong className="text-[#F2EFE9]">Agregar</strong> arriba a la derecha.
+                  </li>
+                </ol>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-[#08090C] p-3.5">
+                <div className="font-mono text-[11px] font-bold uppercase text-[#FFD400]">
+                  Android (Google Chrome)
+                </div>
+                <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[#98A0B0]">
+                  <li>
+                    Toca el menú de <strong className="text-[#F2EFE9]">3 puntos (⋮)</strong> arriba a la derecha en Chrome.
+                  </li>
+                  <li>
+                    Toca <strong className="text-[#F2EFE9]">Instalar aplicación</strong> o{" "}
+                    <strong className="text-[#F2EFE9]">Agregar a la pantalla principal</strong>.
+                  </li>
+                  <li>
+                    Confirma en <strong className="text-[#F2EFE9]">Instalar</strong>.
+                  </li>
+                </ol>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowInstallModal(false)}
+                className="rounded-lg bg-[#FFD400] px-4 py-2 text-xs font-bold uppercase text-[#08090C]"
+              >
+                Entendido
               </button>
             </div>
           </div>
