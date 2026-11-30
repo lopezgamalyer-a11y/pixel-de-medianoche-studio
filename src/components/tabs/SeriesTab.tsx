@@ -382,13 +382,13 @@ export function SeriesTab({
           </h2>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
+        <div className="grid min-w-0 gap-3 md:grid-cols-[1fr_auto_auto]">
           <input
             type="text"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="Título de la serie o tráiler (ej. El Elevador del Piso 13)…"
-            className="min-h-[44px] rounded-lg border border-white/10 bg-[#08090C] px-3.5 py-2 text-sm text-[#F2EFE9] placeholder:text-[#98A0B0]/60 focus:border-[#FFD400] focus:outline-none"
+            className="min-h-[44px] w-full min-w-0 rounded-lg border border-white/10 bg-[#08090C] px-3.5 py-2 text-sm text-[#F2EFE9] placeholder:text-[#98A0B0]/60 focus:border-[#FFD400] focus:outline-none"
           />
 
           <div className="grid grid-cols-2 gap-2">

@@ -311,7 +311,7 @@ export function StudioShell() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#08090C] text-[#F2EFE9]">
+    <div className="flex min-h-screen w-full max-w-full overflow-x-clip bg-[#08090C] text-[#F2EFE9]">
       {/* DESKTOP SIDEBAR (>= lg) */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-white/8 lg:bg-[#0B0D12]">
         <div className="flex items-center gap-3 border-b border-white/8 px-5 py-5">
@@ -425,9 +425,9 @@ export function StudioShell() {
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
+      <div className="flex min-h-screen min-w-0 w-full flex-1 flex-col lg:pl-64">
         {/* MOBILE TOP BAR (< lg) */}
-        <header className="pt-safe sticky top-0 z-20 flex items-center justify-between border-b border-white/8 bg-[#08090C]/92 px-4 py-2.5 backdrop-blur-md lg:hidden">
+        <header className="pt-safe sticky top-0 z-20 flex w-full items-center justify-between gap-2 border-b border-white/8 bg-[#08090C]/92 px-3.5 py-2.5 backdrop-blur-md lg:hidden">
           <div className="flex min-w-0 items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

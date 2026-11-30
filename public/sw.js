@@ -1,4 +1,4 @@
-const CACHE_NAME = "pixel-de-medianoche-v1";
+const CACHE_NAME = "pixel-de-medianoche-v2";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -36,6 +36,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Network-first for HTML pages so Vercel updates appear immediately on mobile
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match("/")))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for static assets
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
