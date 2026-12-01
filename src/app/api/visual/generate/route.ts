@@ -24,36 +24,104 @@ export async function POST(req: NextRequest) {
     const lockedPrompt = enforceNoirStyleLock(String(body.prompt || ""));
     const mode = body.providerMode || "api-pollinations";
 
-    // 1) Pollinations.ai — instant keyless 9:16 image generation
+    // 1) Pollinations.ai — instant keyless 9:16 image generation with automatic fallback (flux -> turbo -> AI Horde)
     if (mode === "api-pollinations") {
       const seed = Math.floor(Math.random() * 999999);
-      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-        lockedPrompt
-      )}?width=768&height=1344&model=flux&nologo=true&seed=${seed}`;
+      const models = ["flux", "turbo"];
 
-      const res = await fetch(url, {
-        headers: { Accept: "image/*" },
-        signal: AbortSignal.timeout(25000),
-      });
+      for (const model of models) {
+        try {
+          const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+            lockedPrompt
+          )}?width=768&height=1344&model=${model}&nologo=true&seed=${seed}`;
 
-      if (!res.ok) {
-        return NextResponse.json(
-          {
-            error: `Pollinations devolvió HTTP ${res.status}. Cambia de posta o usa Subir Imagen.`,
-            lockedPrompt,
-          },
-          { status: 502 }
-        );
+          const res = await fetch(url, {
+            headers: { Accept: "image/*" },
+            signal: AbortSignal.timeout(16000),
+          });
+
+          const ct = res.headers.get("content-type") || "";
+          if (res.ok && ct.startsWith("image/")) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length > 1000) {
+              return NextResponse.json({
+                imageUrl: `data:${ct};base64,${buf.toString("base64")}`,
+                provider: `Pollinations (${model})`,
+                lockedPrompt,
+              });
+            }
+          }
+        } catch {
+          // try next model or fallback
+        }
       }
 
-      const contentType = res.headers.get("content-type") || "image/jpeg";
-      const buf = Buffer.from(await res.arrayBuffer());
-      const dataUrl = `data:${contentType};base64,${buf.toString("base64")}`;
-      return NextResponse.json({
-        imageUrl: dataUrl,
-        provider: "Pollinations.ai",
-        lockedPrompt,
-      });
+      // Automatic fallback to AI Horde (free community Stable Diffusion, anonymous key)
+      try {
+        const hordeKey = req.headers.get("x-horde-key")?.trim() || "0000000000";
+        const submitRes = await fetch("https://aihorde.net/api/v2/generate/async", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: hordeKey,
+            "Client-Agent": "PixelDeMedianocheStudio:1.0:auto-fallback",
+          },
+          body: JSON.stringify({
+            prompt: lockedPrompt,
+            params: { width: 512, height: 896, steps: 18, n: 1 },
+            nsfw: false,
+            censor_nsfw: true,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+
+        if (submitRes.ok) {
+          const { id } = (await submitRes.json()) as { id?: string };
+          if (id) {
+            for (let attempt = 0; attempt < 6; attempt++) {
+              await new Promise((r) => setTimeout(r, 2500));
+              const statusRes = await fetch(
+                `https://aihorde.net/api/v2/generate/status/${id}`,
+                { headers: { "Client-Agent": "PixelDeMedianocheStudio:1.0:auto-fallback" } }
+              );
+              if (!statusRes.ok) continue;
+              const statusData = (await statusRes.json()) as {
+                done?: boolean;
+                generations?: Array<{ img?: string }>;
+              };
+              if (statusData.done && statusData.generations?.[0]?.img) {
+                const imgVal = statusData.generations[0].img;
+                if (imgVal.startsWith("http")) {
+                  const imgRes = await fetch(imgVal);
+                  const buf = Buffer.from(await imgRes.arrayBuffer());
+                  const ct = imgRes.headers.get("content-type") || "image/webp";
+                  return NextResponse.json({
+                    imageUrl: `data:${ct};base64,${buf.toString("base64")}`,
+                    provider: "AI Horde (Respaldo Auto)",
+                    lockedPrompt,
+                  });
+                }
+                return NextResponse.json({
+                  imageUrl: `data:image/webp;base64,${imgVal}`,
+                  provider: "AI Horde (Respaldo Auto)",
+                  lockedPrompt,
+                });
+              }
+            }
+          }
+        }
+      } catch {
+        // fall through to clean actionable error
+      }
+
+      return NextResponse.json(
+        {
+          error:
+            "Los servidores gratuitos (Pollinations y AI Horde) están saturados en este segundo. Toca 'Copiar y Abrir Google Flow' (0 créditos) o 'Boceto'.",
+          lockedPrompt,
+        },
+        { status: 503 }
+      );
     }
 
     // 2) Cloudflare Workers AI (Flux-1-schnell)

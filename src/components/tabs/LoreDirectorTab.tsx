@@ -104,12 +104,17 @@ export function LoreDirectorTab({
         throw new Error(data.error || "Error al analizar guion.");
       }
 
-      // Preserve existing images if scene index matches
-      const mergedScenes: Scene[] = (data.scenes as Scene[]).map((sc, idx) => ({
-        ...sc,
-        imageUrl: chapter.scenes[idx]?.imageUrl,
-        imageProvider: chapter.scenes[idx]?.imageProvider,
-      }));
+      // Only keep an existing image if that scene's narration didn't change
+      const normalize = (s: string) => s.trim().toLowerCase();
+      const mergedScenes: Scene[] = (data.scenes as Scene[]).map((sc, idx) => {
+        const prev = chapter.scenes[idx];
+        const sameScene = prev && normalize(prev.narration) === normalize(sc.narration);
+        return {
+          ...sc,
+          imageUrl: sameScene ? prev.imageUrl : undefined,
+          imageProvider: sameScene ? prev.imageProvider : undefined,
+        };
+      });
 
       const hookText = mergedScenes[0]?.narration || chapter.title;
       onUpdateChapter({
@@ -120,7 +125,7 @@ export function LoreDirectorTab({
 
       setDirectorReport(data.warning ? `${data.notes} (${data.warning})` : data.notes);
       onNotify(
-        `Director IA (${data.engine}) generó ${mergedScenes.length} escenas con Gancho 0-2s + SFX + Cámara 35mm.`,
+        `Director IA (${data.engine}) generó ${mergedScenes.length} escenas listas para imágenes.`,
         "gold"
       );
     } catch {
@@ -132,9 +137,24 @@ export function LoreDirectorTab({
         lore: project.lore,
         chapterTitle: chapter.title,
       });
+      const normalize = (s: string) => s.trim().toLowerCase();
+      const mergedLocal: Scene[] = local.scenes.map((sc, idx) => {
+        const prev = chapter.scenes[idx];
+        const sameScene = prev && normalize(prev.narration) === normalize(sc.narration);
+        return {
+          ...sc,
+          imageUrl: sameScene ? prev.imageUrl : undefined,
+          imageProvider: sameScene ? prev.imageProvider : undefined,
+        };
+      });
       onUpdateChapter({
         ...chapter,
-        scenes: local.scenes,
+        scenes: mergedLocal,
+        publishCopy: buildDefaultPublishCopy(
+          project.title,
+          chapter.title,
+          mergedLocal[0]?.narration || chapter.title
+        ),
       });
       setDirectorReport(`${local.notes} (Modo 100% offline).`);
       onNotify("Sin conexión: Director IA aplicó el motor de respaldo local.", "steel");
