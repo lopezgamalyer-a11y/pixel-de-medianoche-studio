@@ -286,12 +286,13 @@ export function createDefaultGoogleFlowAccounts() {
 export function buildGoogleFlowSwitchUrl(email?: string, forceAccountChooser = false): string {
   const target = "https://labs.google/fx/tools/flow";
   const cleanEmail = (email || "").trim();
-  if (cleanEmail && !forceAccountChooser) {
-    return `https://accounts.google.com/AccountChooser?Email=${encodeURIComponent(
-      cleanEmail
-    )}&continue=${encodeURIComponent(target)}`;
+  if (forceAccountChooser) {
+    return `https://accounts.google.com/AccountChooser?continue=${encodeURIComponent(target)}`;
   }
-  return `https://accounts.google.com/AccountChooser?continue=${encodeURIComponent(target)}`;
+  if (cleanEmail) {
+    return `${target}?authuser=${encodeURIComponent(cleanEmail)}`;
+  }
+  return target;
 }
 
 export function createDefaultProviders(): VisualProvider[] {

@@ -134,36 +134,42 @@ export function VisualFactoryTab({
     }
   };
 
-  const handleOpenGoogleFlowForScene = async (scene: Scene) => {
+  const handleOpenGoogleFlowForScene = (scene: Scene) => {
     const masterPrompt = buildMasterVisualPrompt(scene, project.cast, project.lore);
-    try {
-      await navigator.clipboard.writeText(masterPrompt);
-      setCopiedId(scene.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      // ignore clipboard restriction
+    const url = buildGoogleFlowSwitchUrl(activeGoogleAccount?.email, false);
+
+    // Open synchronously on tap so iOS Safari/PWA popup blocker never blocks it
+    window.open(url, "_blank", "noopener,noreferrer");
+
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(masterPrompt)
+        .then(() => {
+          setCopiedId(scene.id);
+          setTimeout(() => setCopiedId(null), 2000);
+        })
+        .catch(() => {});
     }
 
     if (activeGoogleAccount) {
       trackGoogleFlowImage(activeGoogleAccount);
     }
 
-    const url = buildGoogleFlowSwitchUrl(
-      activeGoogleAccount?.email,
-      !activeGoogleAccount?.email
-    );
-    window.open(url, "_blank", "noopener,noreferrer");
-
     onNotify(
-      `Prompt copiado. Abriendo Google Flow (${activeGoogleAccount?.email || activeGoogleAccount?.label || "Elegir Gmail"}). Pega el prompt, guarda la foto y súbela aquí.`,
+      `Prompt copiado. Se abrió Google Flow (${activeGoogleAccount?.email || activeGoogleAccount?.label || "tu cuenta"}). Pega el prompt, guarda la foto y súbela aquí.`,
       "gold"
     );
   };
 
   const handleAddGmail = (e: React.FormEvent) => {
     e.preventDefault();
-    const email = newGmailEmail.trim();
-    const label = newGmailLabel.trim() || `Cuenta Google #${googleAccounts.length + 1}`;
+    const email = newGmailEmail.trim().replace(/\s+/g, "");
+    const label = newGmailLabel.trim() || email || `Cuenta Google #${googleAccounts.length + 1}`;
+    if (!email && !newGmailLabel.trim()) {
+      onNotify("Escribe tu correo Gmail o un nombre para guardar la cuenta.", "crimson");
+      return;
+    }
+
     const created: GoogleFlowAccount = {
       id: `gf-acc-${Date.now()}`,
       label,
@@ -179,7 +185,7 @@ export function VisualFactoryTab({
     setNewGmailEmail("");
     setNewGmailLabel("");
     setShowAddGmail(false);
-    onNotify(`Perfil "${email || label}" guardado para rotar créditos en Google Flow.`, "gold");
+    onNotify(`Cuenta "${email || label}" vinculada para abrir Google Flow.`, "gold");
   };
 
   const handleDeleteGmail = (id: string) => {
@@ -512,27 +518,31 @@ export function VisualFactoryTab({
         {showAddGmail && (
           <form
             onSubmit={handleAddGmail}
+            noValidate
             className="grid min-w-0 gap-2 rounded-lg border border-white/10 bg-[#08090C] p-3 sm:grid-cols-3"
           >
             <input
-              type="email"
+              type="text"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
               value={newGmailEmail}
               onChange={(e) => setNewGmailEmail(e.target.value)}
               placeholder="tu.correo@gmail.com"
-              className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-[#12141B] px-3 py-1.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
+              className="min-h-[42px] w-full min-w-0 rounded-lg border border-white/10 bg-[#12141B] px-3 py-1.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
             />
             <input
               type="text"
               value={newGmailLabel}
               onChange={(e) => setNewGmailLabel(e.target.value)}
-              placeholder="Alias (ej. Gmail 4)"
-              className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-[#12141B] px-3 py-1.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
+              placeholder="Alias opcional (ej. Gmail 4)"
+              className="min-h-[42px] w-full min-w-0 rounded-lg border border-white/10 bg-[#12141B] px-3 py-1.5 text-xs text-[#F2EFE9] focus:border-[#FFD400] focus:outline-none"
             />
             <button
               type="submit"
-              className="min-h-[40px] w-full rounded-lg bg-[#FFD400] px-3 text-xs font-bold uppercase text-[#08090C]"
+              className="min-h-[42px] w-full rounded-lg bg-[#FFD400] px-3 text-xs font-bold uppercase text-[#08090C]"
             >
-              Guardar Perfil
+              Guardar Correo
             </button>
           </form>
         )}
@@ -548,16 +558,15 @@ export function VisualFactoryTab({
             Cambiar a otro perfil de Google
           </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              window.open(buildGoogleFlowSwitchUrl("", true), "_blank", "noopener,noreferrer")
-            }
+          <a
+            href={buildGoogleFlowSwitchUrl(activeGoogleAccount?.email, false)}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#2B4C7E] bg-[#2B4C7E]/30 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#F2EFE9] transition hover:bg-[#2B4C7E]/50"
           >
             <ExternalLink className="h-4 w-4 shrink-0 text-[#FFD400]" />
-            Elegir Gmail directo en Google
-          </button>
+            Abrir Google Flow Directo
+          </a>
         </div>
       </section>
 
