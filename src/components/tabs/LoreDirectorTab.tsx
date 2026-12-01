@@ -496,9 +496,18 @@ export function LoreDirectorTab({
         </div>
 
         {directorReport && (
-          <div className="mt-3 rounded-lg border border-[#FFD400]/30 bg-[#FFD400]/8 px-3.5 py-2.5 text-xs text-[#F2EFE9]">
-            <Sparkles className="mr-1.5 inline h-3.5 w-3.5 text-[#FFD400]" />
-            {directorReport}
+          <div className="mt-3 flex flex-col gap-2.5 rounded-lg border border-[#FFD400]/40 bg-[#FFD400]/10 p-3 text-xs text-[#F2EFE9] sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <Sparkles className="mr-1.5 inline h-3.5 w-3.5 text-[#FFD400]" />
+              {directorReport}
+            </div>
+            <button
+              type="button"
+              onClick={onGoToVisual}
+              className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-lg bg-[#FFD400] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-[#08090C]"
+            >
+              Paso 2: Ir a Fotos →
+            </button>
           </div>
         )}
       </section>

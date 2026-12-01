@@ -240,8 +240,9 @@ export function StudioShell() {
       setProjects((prev) => [created, ...prev]);
       setActiveProjectId(created.id);
       saveProject(created).catch(() => {});
+      setActiveTab("lore");
       notify(
-        `${format === "series-6" ? "Serie 6 Capítulos" : "Tráiler Rápido"} "${created.title}" creada en IndexedDB.`,
+        `¡Listo! "${created.title}" creada. Ahora escribe o pega tu historia aquí.`,
         "gold"
       );
     },
@@ -525,7 +526,82 @@ export function StudioShell() {
         </header>
 
         {/* WORKSPACE VIEWPORT */}
-        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 pb-28 pt-4 sm:px-6 lg:pb-12 lg:pt-8">
+        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 pb-28 pt-3 sm:px-6 lg:pb-12 lg:pt-6">
+          {/* Connected 4-Step Workflow Progress Bar */}
+          {(() => {
+            const totalScenes = activeChapter.scenes.length;
+            const imagesReady = activeChapter.scenes.filter((s) => Boolean(s.imageUrl)).length;
+            const voiceReady = Boolean(activeChapter.audio.processedDataUrl);
+            const steps: {
+              tab: StudioTabId;
+              num: string;
+              label: string;
+              status: string;
+              done: boolean;
+            }[] = [
+              {
+                tab: "lore",
+                num: "1",
+                label: "Guion",
+                status: `${totalScenes} esc.`,
+                done: totalScenes > 0,
+              },
+              {
+                tab: "visual",
+                num: "2",
+                label: "Fotos",
+                status: `${imagesReady}/${totalScenes}`,
+                done: totalScenes > 0 && imagesReady === totalScenes,
+              },
+              {
+                tab: "voice",
+                num: "3",
+                label: "Voz",
+                status: voiceReady ? "Lista" : "Música",
+                done: voiceReady,
+              },
+              {
+                tab: "editor",
+                num: "4",
+                label: "Video",
+                status: "9:16",
+                done: imagesReady > 0,
+              },
+            ];
+            return (
+              <div className="mb-4 grid grid-cols-4 gap-1.5 rounded-xl border border-white/8 bg-[#12141B]/90 p-1.5">
+                {steps.map((st) => {
+                  const isCurrent = activeTab === st.tab;
+                  return (
+                    <button
+                      key={st.tab}
+                      type="button"
+                      onClick={() => setActiveTab(st.tab)}
+                      className={`flex min-w-0 flex-col items-center justify-center rounded-lg px-1.5 py-1.5 text-center transition ${
+                        isCurrent
+                          ? "bg-[#FFD400] text-[#08090C]"
+                          : st.done
+                            ? "bg-[#2B4C7E]/30 text-[#F2EFE9] hover:bg-[#2B4C7E]/50"
+                            : "bg-[#08090C]/70 text-[#98A0B0] hover:text-[#F2EFE9]"
+                      }`}
+                    >
+                      <span className="truncate font-mono text-[10px] font-bold">
+                        {st.num}. {st.label}
+                      </span>
+                      <span
+                        className={`truncate font-mono text-[9px] ${
+                          isCurrent ? "text-[#08090C]/80" : "text-[#FFD400]"
+                        }`}
+                      >
+                        {st.status}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+
           {activeTab === "series" && (
             <SeriesTab
               projects={projects}

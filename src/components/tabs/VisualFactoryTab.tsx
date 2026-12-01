@@ -81,6 +81,9 @@ export function VisualFactoryTab({
     providers[0]?.id || "google-flow"
   );
   const [generatingSceneId, setGeneratingSceneId] = useState<string | null>(null);
+  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(
+    null
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showAdvancedRelay, setShowAdvancedRelay] = useState(false);
   const [showAddAi, setShowAddAi] = useState(false);
@@ -297,6 +300,63 @@ export function VisualFactoryTab({
     }
   };
 
+  const handleGenerateAllMissingScenes = async () => {
+    const missing = chapter.scenes.filter((s) => !s.imageUrl);
+    const targets = missing.length > 0 ? missing : chapter.scenes;
+    if (targets.length === 0) return;
+
+    const autoProvider =
+      providers.find((p) => p.mode === "api-pollinations") || activeProvider;
+    let workingScenes = [...chapter.scenes];
+    let createdCount = 0;
+
+    for (let i = 0; i < targets.length; i++) {
+      const sc = targets[i];
+      setBatchProgress({ current: i + 1, total: targets.length });
+      setGeneratingSceneId(sc.id);
+      const masterPrompt = buildMasterVisualPrompt(sc, project.cast, project.lore);
+
+      try {
+        const res = await fetch("/api/visual/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            providerId: autoProvider?.id || "pollinations",
+            providerMode: "api-pollinations",
+            prompt: masterPrompt,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.imageUrl) {
+          workingScenes = workingScenes.map((item) =>
+            item.id === sc.id
+              ? { ...item, imageUrl: data.imageUrl, imageProvider: data.provider || "Auto IA" }
+              : item
+          );
+          onUpdateChapter({ ...chapter, scenes: workingScenes });
+          createdCount++;
+        }
+      } catch {
+        // continue with remaining scenes
+      }
+    }
+
+    setGeneratingSceneId(null);
+    setBatchProgress(null);
+
+    if (createdCount > 0) {
+      onNotify(
+        `¡Listo! Se generaron ${createdCount}/${targets.length} imágenes acordes a tu guion.`,
+        "gold"
+      );
+    } else {
+      onNotify(
+        "Los servidores gratuitos están ocupados ahora. Usa 'Copiar y Abrir Google Flow' (0 créditos) en cada escena.",
+        "crimson"
+      );
+    }
+  };
+
   const handleOfflineStoryboard = (scene: Scene) => {
     const dataUrl = generateOfflineNoirStoryboard(scene);
     if (dataUrl) {
@@ -347,13 +407,29 @@ export function VisualFactoryTab({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onGoToVoice}
-          className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-lg bg-[#2B4C7E] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F2EFE9] hover:brightness-110"
-        >
-          Siguiente: Voz →
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={Boolean(batchProgress) || Boolean(generatingSceneId)}
+            onClick={handleGenerateAllMissingScenes}
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#FFD400] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#08090C] transition hover:brightness-110 disabled:opacity-60 sm:flex-initial"
+          >
+            <Sparkles className="h-4 w-4" />
+            {batchProgress
+              ? `Creando ${batchProgress.current}/${batchProgress.total}…`
+              : framesReady < chapter.scenes.length
+                ? `Generar ${chapter.scenes.length - framesReady} Fotos Gratis`
+                : "Regenerar Todas"}
+          </button>
+
+          <button
+            type="button"
+            onClick={onGoToVoice}
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-lg bg-[#2B4C7E] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F2EFE9] hover:brightness-110"
+          >
+            Siguiente: Voz →
+          </button>
+        </div>
       </div>
 
       {/* GOOGLE FLOW MULTI-GMAIL PROFILE SWITCHER CARD */}
